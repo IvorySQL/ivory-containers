@@ -21,7 +21,7 @@ USER 0
 
 COPY centos-stream-9.repo /etc/yum.repos.d/centos-stream-9.repo
 
-RUN ${PACKAGER} -y install \
+RUN ${PACKAGER} -y install --allowerasing \
 		gcc \
 		gcc-c++ \
 		make \
@@ -108,7 +108,7 @@ COPY centos-stream-9.repo /etc/yum.repos.d/centos-stream-9.repo
 
 RUN ${PACKAGER} -y install \
 		libtiff \
-		libcurl \
+		libcurl-minimal \
 		gmp \
 		sqlite-libs \
 		protobuf-c \
