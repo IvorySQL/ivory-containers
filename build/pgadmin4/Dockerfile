@@ -80,7 +80,6 @@ RUN ${PACKAGER} -y install --nodocs \
 		expat \
 		gdbm-libs \
 		libffi \
-		libnsl \
 		libtirpc \
 		libyaml \
 		libzstd \
