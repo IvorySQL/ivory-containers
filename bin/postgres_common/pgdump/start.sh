@@ -19,7 +19,7 @@ CRUNCHY_DIR=${CRUNCHY_DIR:-'/opt/crunchy'}
 source "${CRUNCHY_DIR}/bin/common_lib.sh"
 enable_debugging
 
-export PGROOT=$(find /usr/ -type d -name 'pgsql-*')
+export PGROOT="${PGROOT:-${IVYROOT:-$(find /usr/ -type d -name 'pgsql-*' | head -n 1)}}"
 export PGDUMP_PORT=${PGDUMP_PORT:-5432}
 export PGDUMP_FILENAME=${PGDUMP_FILENAME:-dump}
 export PGPASSFILE=/tmp/pgpass

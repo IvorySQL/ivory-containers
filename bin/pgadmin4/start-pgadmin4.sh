@@ -17,7 +17,8 @@ CRUNCHY_DIR=${CRUNCHY_DIR:-'/opt/crunchy'}
 source "${CRUNCHY_DIR}/bin/common_lib.sh"
 enable_debugging
 
-export PATH=$PATH:/usr/pgsql-*/bin
+export PGROOT="${PGROOT:-/usr/pgsql-${PGVERSION}}"
+export PATH="${PATH}:${PGROOT}/bin"
 APACHE_PIDFILE='/tmp/httpd.pid'
 
 function trap_sigterm() {
@@ -55,7 +56,7 @@ fi
 sed -i "s|SERVER_PATH|${SERVER_PATH:-/}|g" /var/lib/pgadmin/pgadmin.conf
 sed -i "s|SERVER_PORT|${SERVER_PORT:-5050}|g" /var/lib/pgadmin/pgadmin.conf
 sed -i "s/^DEFAULT_SERVER_PORT.*/DEFAULT_SERVER_PORT = ${SERVER_PORT:-5050}/" /var/lib/pgadmin/config_local.py
-sed -i "s|\"pg\":.*|\"pg\": \"/usr/pgsql-${PGVERSION?}/bin\",|g" /var/lib/pgadmin/config_local.py
+sed -i "s|\"pg\":.*|\"pg\": \"${PGROOT}/bin\",|g" /var/lib/pgadmin/config_local.py
 
 echo_info "cd into pgadmin4-web"
 
@@ -64,12 +65,15 @@ cd /usr/lib/python3.9/site-packages/pgadmin4-web
 if [[ ! -f /var/lib/pgadmin/pgadmin4.db ]]
 then
     echo_info "Setting up pgAdmin4 database.."
-    python3 setup.py > /tmp/pgadmin4.stdout 2> /tmp/pgadmin4.stderr
+    python3 setup.py setup-db > /tmp/pgadmin4.stdout 2> /tmp/pgadmin4.stderr
     err_check "$?" "pgAdmin4 Database Setup" "Could not create pgAdmin4 database: \n$(cat /tmp/pgadmin4.stderr)"
 fi
 
 cd /usr/lib/python3.9/site-packages/pgadmin4-web
 
 echo_info "Starting Apache web server.."
+
+/usr/sbin/httpd -D FOREGROUND &
+echo $! > $APACHE_PIDFILE
 
 wait

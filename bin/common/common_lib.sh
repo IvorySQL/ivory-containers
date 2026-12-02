@@ -72,7 +72,7 @@ function echo_warn() {
 }
 
 function pgisready() {
-    export PGROOT=$(find /usr/ -type d -name 'pgsql-*')
+    export PGROOT="${PGROOT:-${IVYROOT:-$(find /usr/ -type d -name 'pgsql-*' | head -n 1)}}"
     local dbname=${1?}
     local dbhost=${2?}
     local dbport=${3?}

@@ -17,7 +17,7 @@ CRUNCHY_DIR=${CRUNCHY_DIR:-'/opt/crunchy'}
 source "${CRUNCHY_DIR}/bin/common_lib.sh"
 enable_debugging
 
-export PGROOT=$(find /usr/ -type d -name 'pgsql-*')
+export PGROOT="${PGROOT:-${IVYROOT:-$(find /usr/ -type d -name 'pgsql-*' | head -n 1)}}"
 
 echo_info "Setting PGROOT to ${PGROOT?}."
 
@@ -31,4 +31,4 @@ if [[ -v PGDATA_PATH_OVERRIDE ]]; then
 fi
 
 export PATH="${CRUNCHY_DIR}/bin/postgres:$PGROOT/bin:$PATH"
-export LD_LIBRARY_PATH=$PGROOT/lib
+export LD_LIBRARY_PATH="${PGROOT}/lib${LD_LIBRARY_PATH:+:${LD_LIBRARY_PATH}}"

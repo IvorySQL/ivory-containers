@@ -9,3 +9,9 @@ name=CentOS Stream 9 AppStream - AliYun
 baseurl=https://mirrors.aliyun.com/centos-stream/9-stream/AppStream/x86_64/os/
 gpgcheck=0
 enabled=1
+
+[centos-stream-9-crb]
+name=CentOS Stream 9 CRB - AliYun
+baseurl=https://mirrors.aliyun.com/centos-stream/9-stream/CRB/x86_64/os/
+gpgcheck=0
+enabled=1

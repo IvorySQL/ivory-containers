@@ -1,0 +1,26 @@
+###
+#
+# Checkpointer statistics moved out of pg_stat_bgwriter in PostgreSQL 17.
+#
+###
+ccp_stat_checkpointer:
+    query: "SELECT num_timed AS checkpoints_timed, num_requested AS checkpoints_req, write_time AS checkpoint_write_time, sync_time AS checkpoint_sync_time, buffers_written AS buffers_checkpoint, stats_reset FROM pg_catalog.pg_stat_checkpointer"
+    metrics:
+      - checkpoints_timed:
+            usage: "GAUGE"
+            description: "Number of scheduled checkpoints"
+      - checkpoints_req:
+            usage: "GAUGE"
+            description: "Number of requested checkpoints"
+      - checkpoint_write_time:
+            usage: "GAUGE"
+            description: "Total time spent writing files to disk during checkpoint processing, in milliseconds"
+      - checkpoint_sync_time:
+            usage: "GAUGE"
+            description: "Total time spent synchronizing files to disk during checkpoint processing, in milliseconds"
+      - buffers_checkpoint:
+            usage: "GAUGE"
+            description: "Number of buffers written during checkpoints and restartpoints"
+      - stats_reset:
+            usage: "GAUGE"
+            description: "Time at which these statistics were last reset"

@@ -18,12 +18,12 @@ source "${CRUNCHY_DIR}/bin/common_lib.sh"
 
 enable_debugging
 
-export PGROOT=$(find /usr/ -type d -name 'pgsql-*')
+export PGROOT="${PGROOT:-${IVYROOT:-$(find /usr/ -type d -name 'pgsql-*' | head -n 1)}}"
 
 echo_info "Setting PGROOT to ${PGROOT?}."
 
 export PGDATA=/pgdata/$HOSTNAME
-export PATH="${CRUMCHY_DIR}/bin:$PGROOT/bin:$PATH"
-export LD_LIBRARY_PATH=$PGROOT/lib
+export PATH="${CRUNCHY_DIR}/bin:$PGROOT/bin:$PATH"
+export LD_LIBRARY_PATH="${PGROOT}/lib${LD_LIBRARY_PATH:+:${LD_LIBRARY_PATH}}"
 
 #chown postgres $PGDATA

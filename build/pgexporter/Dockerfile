@@ -9,8 +9,10 @@ RUN yum install -y gettext \
 
 RUN yum -y install --nodocs \
                 --setopt=skip_missing_names_on_install=False \
-                postgresql${PG_MAJOR//.}-server \
+                postgresql${PG_MAJOR} \
         && yum -y clean all
+
+ENV PGROOT="/usr/pgsql-${PG_MAJOR}"
 
 RUN mkdir -p /opt/cpm/bin /opt/cpm/conf
 
