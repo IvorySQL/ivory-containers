@@ -5,205 +5,172 @@ ARG IVY_FULL
 ARG PREFIX
 ARG BASE_IMAGE_NAME
 ARG IVYO_VER
-FROM ${BASE_IMAGE_NAME}:${BASEOS}-${IVY_FULL}-${IVYO_VER}-${BASEVER} as step1
+FROM ${BASE_IMAGE_NAME}:${BASEOS}-${IVY_FULL}-${IVYO_VER}-${BASEVER} AS step1
 
-# For RHEL8 all arguments used in main code has to be specified after FROM
 ARG PG_FULL
 ARG BASEOS
 ARG PACKAGER
-
-# ===== Early lines ordered for leveraging cache, reorder carefully =====
 ARG PG_MAJOR
 ARG IVY_MAJOR
+ARG IVY_GIT_REF=IvorySQL_6.0
 
-RUN  ${PACKAGER} -y install \
-        redhat-rpm-config \
-        openssl-devel \
+# CentOS Stream 9 supplies the toolchain used to build PostgreSQL 19.
+COPY centos-stream-9.repo /etc/yum.repos.d/centos-stream-9.repo
+
+RUN ${PACKAGER} -y install \
+        bison \
+        flex \
+        gcc \
+        gcc-c++ \
         make \
-        && ${PACKAGER} -y clean all
-RUN ${PACKAGER} install -y libxslt tcl
-RUN ${PACKAGER} install -y lz4 libicu libxslt python3 wget git
-#RUN wget https://github.com/IvorySQL/IvorySQL/releases/download/IvorySQL_4.5/IvorySQL-4.5-a50789d-20250304.x86_64.rpm
-#RUN rpm -ivh IvorySQL-4.5-a50789d-20250304.x86_64.rpm
+        pkgconf-pkg-config \
+        readline-devel \
+        zlib-devel \
+        openssl-devel \
+        krb5-devel \
+        libxml2-devel \
+        libxslt-devel \
+        openldap-devel \
+        pam-devel \
+        libicu-devel \
+        libedit-devel \
+        libuuid-devel \
+        python3-devel \
+        tcl-devel \
+        perl \
+        perl-devel \
+        perl-ExtUtils-Embed \
+        lz4-devel \
+        libzstd-devel \
+        git \
+    && ${PACKAGER} -y clean all
 
-RUN ${PACKAGER} install -y gcc m4 ncurses-devel
-RUN rpm -ivh https://repo.almalinux.org/almalinux/9/AppStream/x86_64/os/Packages/bison-3.7.4-5.el9.x86_64.rpm
-RUN rpm -ivh https://repo.almalinux.org/almalinux/9/AppStream/x86_64/os/Packages/readline-devel-8.1-4.el9.x86_64.rpm
+RUN git clone --depth 1 --branch "${IVY_GIT_REF}" https://github.com/IvorySQL/IvorySQL.git \
+    && cd IvorySQL \
+    && ./configure --prefix=/usr/local/ivorysql/ivorysql-6 \
+        --with-ssl=openssl \
+        --enable-rpath \
+        --with-tcl \
+        --with-python \
+        --with-gssapi \
+        --with-pam \
+        --with-ldap \
+        --with-icu \
+        --with-libedit-preferred \
+        --with-uuid=e2fs \
+        --with-libxml \
+        --with-libxslt \
+        --with-perl \
+        --with-lz4 \
+        --with-zstd \
+    && make -j"$(nproc)" \
+    && make install \
+    && cd contrib \
+    && make -j"$(nproc)" \
+    && make install
 
-RUN ${PACKAGER} install -y zlib-devel openssl-devel
-RUN ${PACKAGER} install -y gcc gcc-c++ make automake autoconf
-
-#ADD resource/IvorySQL.tar /
-RUN git clone -b IVORY_REL_5_STABLE https://github.com/IvorySQL/IvorySQL.git
-
-RUN echo "[centos-stream-9-baseos]" > /etc/yum.repos.d/centos-stream-9.repo && \
-    echo "name=CentOS Stream 9 BaseOS - AliYun" >> /etc/yum.repos.d/centos-stream-9.repo && \
-    echo "baseurl=https://mirrors.aliyun.com/centos-stream/9-stream/BaseOS/x86_64/os/" >> /etc/yum.repos.d/centos-stream-9.repo && \
-    echo "gpgcheck=0" >> /etc/yum.repos.d/centos-stream-9.repo && \
-    echo "enabled=1" >> /etc/yum.repos.d/centos-stream-9.repo && \
-    echo "" >> /etc/yum.repos.d/centos-stream-9.repo && \
-    echo "[centos-stream-9-appstream]" >> /etc/yum.repos.d/centos-stream-9.repo && \
-    echo "name=CentOS Stream 9 AppStream - AliYun" >> /etc/yum.repos.d/centos-stream-9.repo && \
-    echo "baseurl=https://mirrors.aliyun.com/centos-stream/9-stream/AppStream/x86_64/os/" >> /etc/yum.repos.d/centos-stream-9.repo && \
-    echo "gpgcheck=0" >> /etc/yum.repos.d/centos-stream-9.repo && \
-    echo "enabled=1" >> /etc/yum.repos.d/centos-stream-9.repo && \
-    echo "" >> /etc/yum.repos.d/centos-stream-9.repo && \
-    echo "[centos-stream-9-crb]" >> /etc/yum.repos.d/centos-stream-9.repo && \
-    echo "name=CentOS Stream 9 CRB - AliYun" >> /etc/yum.repos.d/centos-stream-9.repo && \
-    echo "baseurl=https://mirrors.aliyun.com/centos-stream/9-stream/CRB/x86_64/os/" >> /etc/yum.repos.d/centos-stream-9.repo && \
-    echo "gpgcheck=0" >> /etc/yum.repos.d/centos-stream-9.repo && \
-    echo "enabled=1" >> /etc/yum.repos.d/centos-stream-9.repo
-
-RUN dnf install -y https://dl.fedoraproject.org/pub/epel/epel-release-latest-9.noarch.rpm; \
-    dnf install -y epel-release;
-RUN dnf install -y \
-    flex \
-    readline-devel \
-    zlib-devel \
-    openssl-devel \
-    llvm-toolset llvm-devel lz4 lz4-devel lz4-libs clang-devel \
-    krb5-devel libselinux-devel libxml2-devel cyrus-sasl-gssapi \
-    libicu-devel e2fsprogs-devel selinux-policy systemd-devel \
-    libxslt-devel openldap-devel openssl-devel pam-devel \
-    libuuid-devel python3-devel readline-devel tcl-devel zlib-devel \
-    perl perl-devel perl-ExtUtils-Embed;\
-    dnf install -y perl-IPC-Run perl-Time-HiRes perl-Test-Simple uuid-devel;
-
-RUN cd IvorySQL && ./configure --prefix=/opt/ivorysql-5 --with-openssl --enable-cassert --enable-debug --enable-rpath --with-tcl \
-            --with-python --with-gssapi --with-pam --with-ldap \
-            --with-openssl --with-libedit-preferred --with-uuid=e2fs \
-            --with-ossp-uuid  --with-libxml --with-libxslt  --with-perl \
-            --without-icu \
-            && make && make install
-RUN cd IvorySQL/contrib && make && make install
-
-ENV IVYROOT="/opt/ivorysql-5" IVYVERSION="5.0"
+ENV IVYROOT="/usr/local/ivorysql/ivorysql-6" IVYVERSION="${IVY_MAJOR}"
 ENV PATH="${IVYROOT}/bin:${PATH}"
 
-# insatll pgaudit
-ADD resource/pgaudit-18.0.tar.gz /
-RUN cd pgaudit-18.0 \
-        && make install USE_PGXS=1 PG_CONFIG=$IVYROOT/bin/pg_config \
-        && rm -rf ../pgaudit-18.0
-# insatll pg_cron
-ADD resource/pg_cron-1.6.7.tar.gz /
-RUN cd pg_cron-1.6.7 \
-        && make USE_PGXS=1 PG_CONFIG=$IVYROOT/bin/pg_config \
-        && make install USE_PGXS=1 PG_CONFIG=$IVYROOT/bin/pg_config \
-        && rm -rf ../pg_cron-1.6.7
-# install timescaledb
-#ADD resource/timescaledb-2.17.2.tar.gz /
-#RUN cd timescaledb-2.17.2 \
-#        && ./bootstrap \
-#        && cd build \
-#        && make PG_CONFIG=$IVYROOT/bin/pg_config \
-#        && make install PG_CONFIG=$IVYROOT/bin/pg_config \
-#        && rm -rf ../timescaledb-2.17.2
-# install wal2json
-ADD resource/wal2json-wal2json_2_6.tar.gz /
-RUN cd wal2json-wal2json_2_6 \
-        && export PATH=$IVYROOT/bin:$PATH \
-        && make \
-        && make install \
-        && rm -rf ../wal2json-wal2json_2_6
-# install pgnodemx
-ADD resource/pgnodemx-1.7.tar.gz /
-RUN cd pgnodemx-1.7 \
-        && make USE_PGXS=1 \
-        && make USE_PGXS=1 install \
-        && rm -rf ../pgnodemx-1.7
+# pgAudit major versions track PostgreSQL major versions.
+ADD resource/pgaudit-19.0.tar.gz /
+RUN cd pgaudit-19.0 \
+    && make USE_PGXS=1 PG_CONFIG=$IVYROOT/bin/pg_config \
+    && make install USE_PGXS=1 PG_CONFIG=$IVYROOT/bin/pg_config \
+    && rm -rf ../pgaudit-19.0
+
+# pg_cron 1.6.8 is the first release with PostgreSQL 19 support.
+ADD resource/pg_cron-1.6.8.tar.gz /
+RUN cd pg_cron-1.6.8 \
+    && make USE_PGXS=1 PG_CONFIG=$IVYROOT/bin/pg_config \
+    && make install USE_PGXS=1 PG_CONFIG=$IVYROOT/bin/pg_config \
+    && rm -rf ../pg_cron-1.6.8
+
+# wal2json 2.7 adds PostgreSQL 19 support and the output_plugin_libraries setting.
+ADD resource/wal2json-wal2json_2_7.tar.gz /
+RUN cd wal2json-wal2json_2_7 \
+    && make PG_CONFIG=$IVYROOT/bin/pg_config \
+    && make install PG_CONFIG=$IVYROOT/bin/pg_config \
+    && rm -rf ../wal2json-wal2json_2_7
+
+# pgnodemx 2.0.1 needs an explicit tuplestore.h include on PostgreSQL 19.
+ADD resource/pgnodemx-2.0.1.tar.gz /
+RUN cd pgnodemx-2.0.1 \
+    && sed -i '/#include "utils\/numeric.h"/a #include "utils\/tuplestore.h"' genutils.c \
+    && make USE_PGXS=1 PG_CONFIG=$IVYROOT/bin/pg_config \
+    && make USE_PGXS=1 install PG_CONFIG=$IVYROOT/bin/pg_config \
+    && rm -rf ../pgnodemx-2.0.1
 
 ###########################################################################
-###
+# Runtime image
 ###########################################################################
 FROM ${BASE_IMAGE_NAME}:${BASEOS}-${IVY_FULL}-${IVYO_VER}-${BASEVER}
 
-# For RHEL8 all arguments used in main code has to be specified after FROM
 ARG PG_FULL
 ARG BASEOS
 ARG PACKAGER
-
-# ===== Early lines ordered for leveraging cache, reorder carefully =====
 ARG PG_MAJOR
 ARG IVY_MAJOR
-# Needed due to lack of environment substitution trick on ADD
-
-RUN ${PACKAGER} -y update epel-release \
-        && ${PACKAGER} -y install wget \
-        && wget https://download.postgresql.org/pub/repos/yum/reporpms/EL-8-x86_64/pgdg-redhat-repo-latest.noarch.rpm \
-        && rpm -ivh pgdg-redhat-repo-latest.noarch.rpm
-
-# Preserving PGVERSION out of paranoia
-ENV PGROOT="/usr/pgsql-${PG_MAJOR}" PGVERSION="${PG_MAJOR}" IVYROOT="/usr/local/ivorysql/ivorysql-5" IVYVERSION="5.0"
-
+ARG IVY_FULL
 ARG PATRONI_VER
 ARG BACKREST_VER
 
-# Separate yum run matching postgres-ha image, leverages cached layer
-RUN ${PACKAGER} -y install \
-                --enablerepo="epel" \
-                libicu \
-                libxslt \
-                tcl \
-                openssh-clients \
-                openssh-server \
-                pgbackrest-${BACKREST_VER} \
-                psmisc \
-                python3-pip \
-                python3-psutil \
-                python3-psycopg2 \
-                rsync \
-                file \
-                unzip \
-                tar \
-                bzip2 \
-                lz4 \
-                krb5-workstation \
-        && ${PACKAGER} -y clean all
+COPY centos-stream-9.repo /etc/yum.repos.d/centos-stream-9.repo
+
+RUN ${PACKAGER} -y install https://download.postgresql.org/pub/repos/yum/reporpms/EL-9-x86_64/pgdg-redhat-repo-latest.noarch.rpm \
+    && ${PACKAGER} -y install --enablerepo=epel \
+        libedit \
+        libicu \
+        libuuid \
+        libxml2 \
+        libxslt \
+        openldap \
+        pam \
+        perl \
+        tcl \
+        lz4 \
+        libzstd \
+        openssh-clients \
+        openssh-server \
+        pgbackrest-${BACKREST_VER} \
+        psmisc \
+        python3-pip \
+        python3-psutil \
+        python3-psycopg2 \
+        rsync \
+        file \
+        unzip \
+        tar \
+        bzip2 \
+        krb5-workstation \
+    && ${PACKAGER} -y clean all
 
 RUN cat /dev/null > /etc/pgbackrest.conf
 
-COPY --from=step1 /opt/ivorysql-5 /usr/local/ivorysql/ivorysql-5
+COPY --from=step1 /usr/local/ivorysql/ivorysql-6 /usr/local/ivorysql/ivorysql-6
 
-RUN echo "[centos-stream-9-baseos]" > /etc/yum.repos.d/centos-stream-9.repo && \
-    echo "name=CentOS Stream 9 BaseOS - AliYun" >> /etc/yum.repos.d/centos-stream-9.repo && \
-    echo "baseurl=https://mirrors.aliyun.com/centos-stream/9-stream/BaseOS/x86_64/os/" >> /etc/yum.repos.d/centos-stream-9.repo && \
-    echo "gpgcheck=0" >> /etc/yum.repos.d/centos-stream-9.repo && \
-    echo "enabled=1" >> /etc/yum.repos.d/centos-stream-9.repo && \
-    echo "" >> /etc/yum.repos.d/centos-stream-9.repo && \
-    echo "[centos-stream-9-appstream]" >> /etc/yum.repos.d/centos-stream-9.repo && \
-    echo "name=CentOS Stream 9 AppStream - AliYun" >> /etc/yum.repos.d/centos-stream-9.repo && \
-    echo "baseurl=https://mirrors.aliyun.com/centos-stream/9-stream/AppStream/x86_64/os/" >> /etc/yum.repos.d/centos-stream-9.repo && \
-    echo "gpgcheck=0" >> /etc/yum.repos.d/centos-stream-9.repo && \
-    echo "enabled=1" >> /etc/yum.repos.d/centos-stream-9.repo && \
-    echo "" >> /etc/yum.repos.d/centos-stream-9.repo && \
-    echo "[centos-stream-9-crb]" >> /etc/yum.repos.d/centos-stream-9.repo && \
-    echo "name=CentOS Stream 9 CRB - AliYun" >> /etc/yum.repos.d/centos-stream-9.repo && \
-    echo "baseurl=https://mirrors.aliyun.com/centos-stream/9-stream/CRB/x86_64/os/" >> /etc/yum.repos.d/centos-stream-9.repo && \
-    echo "gpgcheck=0" >> /etc/yum.repos.d/centos-stream-9.repo && \
-    echo "enabled=1" >> /etc/yum.repos.d/centos-stream-9.repo
+RUN printf '%s\n' '/usr/local/ivorysql/ivorysql-6/lib' \
+        > /etc/ld.so.conf.d/ivorysql.conf \
+    && ldconfig
 
-RUN dnf install --disablerepo="pgdg*" -y https://dl.fedoraproject.org/pub/epel/epel-release-latest-9.noarch.rpm; \
-    dnf install --disablerepo="pgdg*" -y lz4 lz4-devel lz4-libs krb5-devel libxslt-devel libicu-devel; \
-    dnf install --disablerepo="pgdg*" -y e2fsprogs-devel libuuid-devel;\
-    dnf install --disablerepo="pgdg*" -y  uuid-devel;\
-    dnf -y clean all
+RUN pip3 install --no-cache-dir --upgrade python-dateutil \
+    && pip3 install --no-cache-dir "patroni[kubernetes]==${PATRONI_VER}"
 
-# install patroni for Kube
-RUN pip3 install --upgrade python-dateutil \
-        && pip3 install patroni[kubernetes]=="${PATRONI_VER}"
+ENV PGROOT="/usr/local/ivorysql/ivorysql-6" PGVERSION="${PG_MAJOR}" \
+    IVYROOT="/usr/local/ivorysql/ivorysql-6" IVYVERSION="${IVY_MAJOR}"
+ENV PATH="${IVYROOT}/bin:${PATH}" \
+    LD_LIBRARY_PATH="${IVYROOT}/lib"
 
-ENV PATH="${IVYROOT}/bin:${PATH}"
 LABEL name="ivory" \
-        summary="Highgo IvorySQL" \
-        description="Ivory ready for production: high availability, disaster recovery, monitoring, security, and performance. Works with IVYO, the open source Ivory Operator from Highgo." \
-        io.k8s.description="Highgo IvorySQL is ready for production: the trusted open source distribution of PostgreSQL. Works with IVYO, the open source Ivory Operator from Highgo." \
-        io.k8s.display-name="Highgo IvorySQL" \
-        io.openshift.tags="ivorysql,postgresql,postgres,postgis,sql,nosql,database,ha,highgo" \
-        postgresql.version.major="${PG_MAJOR}" \
-        postgresql.version="${PG_FULL}" \
-        ivorysql.version.major="${IVY_MAJOR}" \
-        ivorysql.version="${IVY_FULL}"
+    summary="Highgo IvorySQL" \
+    description="Ivory ready for production: high availability, disaster recovery, monitoring, security, and performance. Works with IVYO, the open source Ivory Operator from Highgo." \
+    io.k8s.description="Highgo IvorySQL is ready for production: the trusted open source distribution of PostgreSQL. Works with IVYO, the open source Ivory Operator from Highgo." \
+    io.k8s.display-name="Highgo IvorySQL" \
+    io.openshift.tags="ivorysql,postgresql,postgres,postgis,sql,nosql,database,ha,highgo" \
+    postgresql.version.major="${PG_MAJOR}" \
+    postgresql.version="${PG_FULL}" \
+    ivorysql.version.major="${IVY_MAJOR}" \
+    ivorysql.version="${IVY_FULL}"
 
 # set up crunchy directory
 RUN mkdir -p /opt/crunchy/bin /opt/crunchy/conf /pgdata /pgwal /pgconf /backrestrepo
@@ -211,8 +178,8 @@ RUN mkdir -p /opt/crunchy/bin /opt/crunchy/conf /pgdata /pgwal /pgconf /backrest
 RUN useradd -u 998 ivorysql
 RUN mkdir -p /var/lib/pgsql
 RUN chown -R ivorysql:ivorysql /opt/crunchy /var/lib/pgsql \
-                /pgdata /pgwal /pgconf /backrestrepo &&  \
-        chmod -R g=u /opt/crunchy /var/lib/pgsql \
+                /pgdata /pgwal /pgconf /backrestrepo && \
+    chmod -R g=u /opt/crunchy /var/lib/pgsql \
                 /pgdata /pgwal /pgconf /backrestrepo
 
 # open up the postgres port

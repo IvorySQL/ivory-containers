@@ -14,7 +14,7 @@ LABEL vendor="Highgo" \
 	url="https://www.highgo.com/" \
 	release="${RELVER}" \
 	org.opencontainers.image.vendor="Highgo" \
-	os.version="7.9"
+	os.version="9"
 
 COPY redhat/atomic/help.1 /help.1
 COPY redhat/atomic/help.md /help.md
@@ -39,10 +39,10 @@ fi
 ENV LC_ALL en_US.utf-8
 ENV LANG en_US.utf-8
 
-ARG EPEL8_RPM=https://dl.fedoraproject.org/pub/epel/epel-release-latest-9.noarch.rpm
+ARG EPEL9_RPM=https://dl.fedoraproject.org/pub/epel/epel-release-latest-9.noarch.rpm
 
 RUN if [ "$BASEOS" = "ubi9" ] ; then \
-        rpm -ivh ${EPEL8_RPM} \
+        rpm -ivh ${EPEL9_RPM} \
         && ${PACKAGER} -y install --nodocs \
                 bind-utils \
                 gettext \
@@ -53,12 +53,5 @@ RUN if [ "$BASEOS" = "ubi9" ] ; then \
                 vim-minimal \
         && ${PACKAGER} reinstall tzdata -y --nodocs \
         && sed -i 's/enabled=1/enabled=0/' /etc/yum.repos.d/epel*.repo \
-        && ${PACKAGER} -y clean all ; \
+	&& ${PACKAGER} -y clean all ; \
 fi
-
-# Add IvorySQL yum repository
-#RUN echo "[ivorysql5]"  >> /etc/yum.repos.d/ivorysql.repo \
-#        && echo "name=IvorySQL Server 5 \$releasever - \$basearch"  >> /etc/yum.repos.d/ivorysql.repo \
-#        && echo "baseurl=https://yum.highgo.com/dists/ivorysql-rpms/5/redhat/rhel-\$releasever-\$basearch"  >> /etc/yum.repos.d/ivorysql.repo \
-#        && echo "enabled=1"  >> /etc/yum.repos.d/ivorysql.repo \
-#        && echo "gpgcheck=0"  >> /etc/yum.repos.d/ivorysql.repo;

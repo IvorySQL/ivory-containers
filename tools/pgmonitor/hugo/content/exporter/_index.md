@@ -397,13 +397,19 @@ The following `ccp_stat_bgwriter` metrics are statistics collected from the [pg_
 
  * *ccp_stat_bgwriter_buffers_alloc*
 
- * *ccp_stat_bgwriter_buffers_backend*
-
- * *ccp_stat_bgwriter_buffers_backend_fsync*
-
- * *ccp_stat_bgwriter_buffers_checkpoint*
-
  * *ccp_stat_bgwriter_buffers_clean*
+
+The following `ccp_stat_checkpointer` metrics are collected from the [pg_stat_checkpointer](https://www.postgresql.org/docs/current/monitoring-stats.html#PG-STAT-CHECKPOINTER-VIEW) view. PostgreSQL 17 moved checkpoint statistics from `pg_stat_bgwriter` to this view.
+
+ * *ccp_stat_checkpointer_buffers_checkpoint*
+
+ * *ccp_stat_checkpointer_checkpoint_sync_time*
+
+ * *ccp_stat_checkpointer_checkpoint_write_time*
+
+ * *ccp_stat_checkpointer_checkpoints_req*
+
+ * *ccp_stat_checkpointer_checkpoints_timed*
 
 The following `ccp_stat_database_*` metrics are statistics collected from the [pg_stat_database](https://www.postgresql.org/docs/current/monitoring-stats.html#PG-STAT-DATABASE-VIEW) view.
 

@@ -17,7 +17,7 @@ source /opt/cpm/bin/common_lib.sh
 enable_debugging
 
 export PG_EXP_HOME=$(find /opt/cpm/bin/ -type d -name 'postgres_exporter*')
-export PG_DIR=$(find /usr/ -type d -name 'pgsql-*')
+export PG_DIR="${PGROOT:-$(find /usr/ -type d -name 'pgsql-*' | head -n 1)}"
 POSTGRES_EXPORTER_PIDFILE=/tmp/postgres_exporter.pid
 CONFIG_DIR='/opt/cpm/conf'
 QUERIES=(
@@ -248,6 +248,16 @@ else
         else
           echo_warn "Query file queries_pg_stat_statements_reset_info.yml not loaded."
         fi
+        if (( ${VERSION?} >= 170000 ))
+        then
+            if [[ -f ${CONFIG_DIR?}/pg17/queries_checkpointer.yml ]]
+            then
+                cat ${CONFIG_DIR?}/pg17/queries_checkpointer.yml >> /tmp/queries.yml
+            else
+                echo_err "Query file queries_checkpointer.yml does not exist (it should).."
+                exit 1
+            fi
+        fi
     else
         echo_err "Unknown or unsupported version of PostgreSQL.  Exiting.."
         exit 1
@@ -260,7 +270,7 @@ sed -i \
   -e "s/#PG_STAT_STATEMENTS_THROTTLE_MINUTES#/${PG_STAT_STATEMENTS_THROTTLE_MINUTES:--1}/g" \
   /tmp/queries.yml
 
-PG_OPTIONS="--extend.query-path=${QUERY_DIR?}/queries.yml  --web.listen-address=:${POSTGRES_EXPORTER_PORT}"
+PG_OPTIONS="--config.file= --extend.query-path=${QUERY_DIR?}/queries.yml  --web.listen-address=:${POSTGRES_EXPORTER_PORT}"
 if [[ -v WEB_CONFIG_DIR ]]; then
     # TODO (jmckulk): define path not dir
     PG_OPTIONS+=" --web.config.file=${WEB_CONFIG_DIR}/web-config.yml"

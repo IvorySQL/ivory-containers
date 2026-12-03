@@ -6,14 +6,12 @@ ARG BASE_IMAGE_NAME
 ARG IVYO_VER
 FROM ${BASE_IMAGE_NAME}:${BASEOS}-${IVY_FULL}-${IVYO_VER}-${BASEVER}
 
-# For RHEL8 all arguments used in main code has to be specified after FROM
 ARG PACKAGER
 ARG BACKREST_VER
 ARG BASEOS
 
-RUN ${PACKAGER} -y install wget \
-    && wget https://download.postgresql.org/pub/repos/yum/reporpms/EL-8-x86_64/pgdg-redhat-repo-latest.noarch.rpm \
-	&& rpm -ivh pgdg-redhat-repo-latest.noarch.rpm
+RUN ${PACKAGER} -y install \
+	https://download.postgresql.org/pub/repos/yum/reporpms/EL-9-x86_64/pgdg-redhat-repo-latest.noarch.rpm
 
 LABEL name="pgbackrest" \
 	summary="Crunchy pgBackRest ${BACKREST_VER}" \
@@ -22,9 +20,7 @@ LABEL name="pgbackrest" \
 	io.k8s.display-name="Crunchy pgBackRest" \
 	io.openshift.tags="postgresql,postgres,pgbackrest,backup,database,crunchy"
 
-# Run postgres install in separate transaction ahead of backrest for postgres user
-RUN if [ "$BASEOS" = "ubi9" ] ; then \
-	${PACKAGER} -y install --nodocs --enablerepo="epel" \
+RUN ${PACKAGER} -y install --nodocs --enablerepo="epel" \
 		openssh-clients \
 		openssh-server \
 		shadow-utils \
@@ -32,19 +28,10 @@ RUN if [ "$BASEOS" = "ubi9" ] ; then \
 		bzip2 \
 		lz4 \
 		pgbackrest-${BACKREST_VER} \
-		&& ${PACKAGER} -y clean all ; \
-else \
-	${PACKAGER} -y install --nodocs  --enablerepo="epel" \
-		--setopt=skip_missing_names_on_install=False \
-		openssh-clients \
-		openssh-server \
-		bzip2 \
-		lz4 \
-		pgbackrest \
-		&& ${PACKAGER} -y clean all ; \
-fi
+	&& ${PACKAGER} -y clean all
 
 RUN cat /dev/null > /etc/pgbackrest.conf
+
 # add ivorysql user and group
 RUN groupadd ivorysql -g 995 && useradd ivorysql -u 998 -g 995
 
@@ -64,7 +51,7 @@ ADD bin/common /opt/crunchy/bin
 ADD bin/pgbackrest-common /opt/crunchy/bin
 
 # set user and group ownership
-RUN chown -R ivorysql:ivorysql /opt/crunchy  \
+RUN chown -R ivorysql:ivorysql /opt/crunchy \
 	/backrestrepo /var/log/pgbackrest /pgdata
 
 # add the pgbackrest-repo specific files and directories, and

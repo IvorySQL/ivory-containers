@@ -7,19 +7,20 @@ CCP_BASEOS ?= ubi9
 BASE_IMAGE_OS ?= $(CCP_BASEOS)
 #BASE_IMAGE_OS ?= rockylinux/rockylinux:8-ubi
 CCP_IMAGE_PREFIX ?= ivorysql
-CCP_PGVERSION ?= 18
-CCP_PG_FULLVERSION ?= 18.0
-CCP_IVYVERSION ?= 5.6
-CCP_IVY_FULLVERSION ?= 5.6
-CCP_PATRONI_VERSION ?= 4.0.7
-CCP_BACKREST_VERSION ?= 2.58.0
+CCP_PGVERSION ?= 19
+CCP_PG_FULLVERSION ?= 19.0
+CCP_IVYVERSION ?= 6.0
+CCP_IVY_FULLVERSION ?= 6.0
+CCP_IVY_GIT_REF ?= IvorySQL_6.0
+CCP_PATRONI_VERSION ?= 4.1.5
+CCP_BACKREST_VERSION ?= 2.60.1
 CCP_VERSION ?= 1
-CCP_POSTGIS_VERSION ?= 3.5
-CCP_POSTGIS_FULL_VERSION ?= 3.5.4
-CCP_PGADMIN_VERSION ?= 9.11
-CCP_PGBOUNCER_VERSION ?= 1.25.2
-CCP_PGEXPORTER_VERSION ?= 0.17.0
-CCP_IVYO_VERSION ?= 5.6
+CCP_POSTGIS_VERSION ?= 3.7
+CCP_POSTGIS_FULL_VERSION ?= 3.7.0
+CCP_PGADMIN_VERSION ?= 9.19
+CCP_PGBOUNCER_VERSION ?= 1.26.1
+CCP_PGEXPORTER_VERSION ?= 0.21.1
+CCP_IVYO_VERSION ?= 6.0
 CCP_IMAGE_TAG ?= $(CCP_BASEOS)-$(CCP_IVY_FULLVERSION)-$(CCP_IVYO_VERSION)-$(CCP_VERSION)
 CCP_POSTGIS_IMAGE_TAG ?= $(CCP_BASEOS)-$(CCP_POSTGIS_VERSION)-$(CCP_IVYO_VERSION)-$(CCP_VERSION)
 PACKAGER ?= dnf
@@ -134,6 +135,7 @@ ivorysql-ivyimg-build: ccbase-image $(CCPROOT)/build/ivory/Dockerfile_multi
 		--build-arg BASEVER=$(CCP_VERSION) \
 		--build-arg PG_FULL=$(CCP_PG_FULLVERSION) \
 		--build-arg IVY_FULL=$(CCP_IVY_FULLVERSION) \
+		--build-arg IVY_GIT_REF=$(CCP_IVY_GIT_REF) \
 		--build-arg IVYO_VER=$(CCP_IVYO_VERSION) \
 		--build-arg PG_MAJOR=$(CCP_PGVERSION) \
 		--build-arg IVY_MAJOR=$(CCP_IVYVERSION) \
@@ -169,6 +171,7 @@ postgres-gis-base-ivyimg-build: ccbase-image-build $(CCPROOT)/build/ivory/Docker
 		--build-arg PATRONI_VER=$(CCP_PATRONI_VERSION) \
 		--build-arg IVY_MAJOR=$(CCP_IVYVERSION) \
 		--build-arg IVY_FULL=$(CCP_IVY_FULLVERSION) \
+		--build-arg IVY_GIT_REF=$(CCP_IVY_GIT_REF) \
 		--build-arg IVYO_VER=$(CCP_IVYO_VERSION) \
 		--build-arg BASE_IMAGE_NAME=ivorysql/base \
 		$(CCPROOT)
@@ -193,6 +196,7 @@ ivorysql-gis-ivyimg-build: postgres-gis-base-ivyimg-build $(CCPROOT)/build/postg
 		--build-arg PREFIX=$(CCP_IMAGE_PREFIX) \
 		--build-arg PACKAGER=$(PACKAGER) \
 		--build-arg IVYO_VER=$(CCP_IVYO_VERSION) \
+		--build-arg POSTGIS_VER=$(CCP_POSTGIS_FULL_VERSION) \
 		$(CCPROOT)
 
 ivorysql-gis-ivyimg-buildah: ivorysql-gis-ivyimg-build ;
@@ -247,6 +251,7 @@ pgadmin4-img-build: $(CCPROOT)/build/pgadmin4/Dockerfile
 		-f $(CCPROOT)/build/pgadmin4/Dockerfile \
 		-t $(CCP_IMAGE_PREFIX)/pgadmin:$(CCP_BASEOS)-$(CCP_PGADMIN_VERSION)-$(CCP_IVYO_VERSION)-$(CCP_VERSION) \
 		--build-arg PG_MAJOR=$(CCP_PGVERSION) \
+		--build-arg PGADMIN_VER=$(CCP_PGADMIN_VERSION) \
 		--build-arg PACKAGER=$(PACKAGER) \
 		$(CCPROOT)
 
