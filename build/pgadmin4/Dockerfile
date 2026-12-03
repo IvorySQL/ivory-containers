@@ -32,6 +32,17 @@ RUN mkdir -p /usr/lib/python3.9/site-packages \
     && cp -rf /usr/pgadmin4/venv/lib/python3.9/site-packages/* /usr/lib/python3.9/site-packages/ \
     && cp -rp /usr/pgadmin4/web /usr/lib/python3.9/site-packages/pgadmin4-web
 
+# Fix pgadmin4-web RPM packaging bug: the RPM build strips "import config"
+# from pgadmin/utils/__init__.py but misses the config.SERVER_MODE reference
+# in check_non_admin_shared_servers(), causing NameError when create_app()
+# is called from a standalone script (e.g. by ivory-operator). Restore it
+# as a lazy function-level import: a module-level import would create a
+# circular import (config.py imports env/IS_WIN from pgadmin.utils).
+RUN UTILS_PY=/usr/lib/python3.9/site-packages/pgadmin4-web/pgadmin/utils/__init__.py \
+    && if ! grep -q '^import config$' "${UTILS_PY}"; then \
+        sed -i 's/^    if not config\.SERVER_MODE or cli_mode:$/    import config\n    if not config.SERVER_MODE or cli_mode:/' "${UTILS_PY}"; \
+    fi
+
 #***************************************************
 # Create final image
 #***************************************************
