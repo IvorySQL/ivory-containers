@@ -75,17 +75,15 @@ echo_info "Restore will be attempted using backup ${BACKUP_FILE?}"
 
 # Plain pg_dump backups are restored via psql - any kind of custom backup
 # (tar, directory, custom) are restored via pg_restore
-BACKUP_TYPE=$(file ${BACKUP_FILE?})
-set +e
+BACKUP_TYPE=$(file -b -- "${BACKUP_FILE?}")
 if [[ ${BACKUP_TYPE?} = *"text"* ]]
 then
     echo_info "Restoring from SQL backup via psql.."
-    ${PGROOT?}/bin/psql ${conn_opts?} -f ${BACKUP_FILE?}
+    "${PGROOT?}/bin/psql" ${conn_opts?} -v ON_ERROR_STOP=1 -f "${BACKUP_FILE?}"
 else
     echo_info "Restoring from backup via pg_restore.."
-    ${PGROOT?}/bin/pg_restore ${conn_opts?} ${PGRESTORE_CUSTOM_OPTS?} ${BACKUP_FILE?}
+    "${PGROOT?}/bin/pg_restore" ${conn_opts?} ${PGRESTORE_CUSTOM_OPTS?} "${BACKUP_FILE?}"
 fi
-set -e
 
 echo_info "Logical restore completed.  Exiting.."
 
